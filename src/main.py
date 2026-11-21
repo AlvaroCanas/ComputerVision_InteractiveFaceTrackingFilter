@@ -1,13 +1,16 @@
 import cv2
 import numpy as np
 import mediapipe as mp
-from sistema_seguridad import SistemaSeguridad
+from sistema_seguridad import SistemaSeguridad, SECUENCIA_OBJETIVO, COLOR_TEXTO
 import interfaz as ui
 import os
+import time
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARAMS_PATH = os.path.join(SCRIPT_DIR, "../data/parametros_camara.npz")
 CAMERA_ID = 0
+CARPETA_GRABACIONES = os.path.join(SCRIPT_DIR, "../grabaciones")
+ALPHA_FPS = 0.1  # peso de la medida nueva en la media móvil de FPS (0.1 -> ~10 fotogramas)
 
 MASKS_DATA = [
     {"path": os.path.join(SCRIPT_DIR, "../assets/mask_1.png"), "name": "Perro",
@@ -73,12 +76,23 @@ def main():
     show_debug_lines = True
     last_touch_time = 0.0
 
+    fps = 0.0
+    t_prev = time.perf_counter()
+    writer = None
+    t_rec = 0.0
+
     with mp_face_mesh.FaceMesh(max_num_faces=1, refine_landmarks=True) as face_mesh, \
          mp_hands.Hands(max_num_hands=1) as hands:
 
         while True:
             success, frame = cap.read()
             if not success: break
+
+            # FPS reales entre fotogramas, suavizados: fps = a*nuevo + (1-a)*anterior
+            t_ahora = time.perf_counter()
+            dt, t_prev = t_ahora - t_prev, t_ahora
+            if dt > 0:
+                fps = 1.0 / dt if fps == 0.0 else ALPHA_FPS * (1.0 / dt) + (1.0 - ALPHA_FPS) * fps
 
             if corregir and frame.shape[1::-1] != size:
                 print(f"[AVISO] La cámara da {frame.shape[1::-1]} y la calibración es de {size}: "
@@ -129,7 +143,7 @@ def main():
                         ys = [int(lm.y * h_frame) for lm in face_landmarks.landmark]
                         bbox_face = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
 
-                        if len(loaded_masks) > 0 and selected_mask_idx < len(loaded_masks):
+                        if len(loaded_masks) > 0 and 0 <= selected_mask_idx < len(loaded_masks):
                             frame = aplicar_mascara_afin(frame, loaded_masks[selected_mask_idx], eye_l, eye_r, mouth)
 
                         # Renderizado del modo debug facial mediante interfaz.py
@@ -139,9 +153,36 @@ def main():
                 # 5. Renderizado final de botones y cursor táctil mediante interfaz.py
                 frame = ui.renderizar_ui(frame, buttons, selected_mask_idx, show_debug_lines, finger_tip)
 
-            cv2.imshow('Proyecto Final', frame)
-            if cv2.waitKey(1) & 0xFF == ord('q'): break
+            frame = ui.renderizar_fps(frame, fps)
+            if seguridad.bloqueado:
+                frame = ui.renderizar_indicador_seguridad(frame, seguridad.paso_actual, SECUENCIA_OBJETIVO, COLOR_TEXTO)
 
+            # Grabación: se escribe antes de dibujar el indicador REC para que no aparezca en el vídeo
+            if writer is not None:
+                writer.write(frame)
+                frame = ui.renderizar_rec(frame, time.time() - t_rec)
+
+            cv2.imshow('Proyecto Final', frame)
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord('q'): break
+            elif key == ord('r') and writer is None:    # empezar a grabar
+                os.makedirs(CARPETA_GRABACIONES, exist_ok=True)
+                ruta = os.path.join(CARPETA_GRABACIONES, time.strftime("grabacion_%Y%m%d_%H%M%S.mp4"))
+                # El archivo guarda un FPS fijo: se usa el FPS suavizado de este momento (mínimo 5)
+                writer = cv2.VideoWriter(ruta, cv2.VideoWriter_fourcc(*'mp4v'), max(fps, 5.0), (w_frame, h_frame))
+                if writer.isOpened():
+                    t_rec = time.time()
+                    print(f"[REC] Grabando en {ruta}")
+                else:
+                    print("[AVISO] No se pudo iniciar la grabación.")
+                    writer = None
+            elif key == ord('s') and writer is not None:  # parar de grabar
+                writer.release()
+                writer = None
+                print("[REC] Grabación guardada.")
+
+    if writer is not None:  # si se sale con q grabando, hay que cerrar el archivo
+        writer.release()
     cap.release()
     cv2.destroyAllWindows()
 
