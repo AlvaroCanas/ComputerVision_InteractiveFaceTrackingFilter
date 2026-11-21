@@ -3,15 +3,15 @@ import numpy as np
 import time
 
 COLOR_RANGES = {
-    "ROJO": [((0, 120, 70), (10, 255, 255)), ((170, 120, 70), (180, 255, 255))],
-    "VERDE": [((40, 50, 50), (80, 255, 255))],
-    "AZUL": [((95, 120, 50), (135, 255, 255))]
+    "ROJO": [((0, 120, 70), (4, 255, 255)), ((174, 120, 70), (180, 255, 255))],
+    "VERDE": [((45, 50, 50), (75, 255, 255))],
+    "AZUL": [((100, 120, 50), (130, 255, 255))]
 }
 SECUENCIA_OBJETIVO = ["ROJO", "VERDE", "AZUL"]
 COLOR_TEXTO = {"ROJO": (60, 60, 255), "VERDE": (80, 255, 80), "AZUL": (255, 150, 50)}  # BGR
 
 # Criterios para aceptar un contorno
-AREA_MIN = 4000
+AREA_MIN = 40000
 DEBUG_DETECCION = True   # dibuja el área de cada candidato para ajustar AREA_MIN
 
 # Estabilidad temporal y tiempos

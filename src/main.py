@@ -7,10 +7,15 @@ import os
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARAMS_PATH = os.path.join(SCRIPT_DIR, "../data/parametros_camara.npz")
+CAMERA_ID = 0
 
 MASKS_DATA = [
-    {"path": os.path.join(SCRIPT_DIR,"../assets/mask_1.png"), "eye_left": (150, 200), "eye_right": (350, 200), "name": "Masc. 1"},
-    {"path": os.path.join(SCRIPT_DIR,"../assets/mask_2.png"), "eye_left": (160, 210), "eye_right": (340, 210), "name": "Masc. 2"}
+    {"path": os.path.join(SCRIPT_DIR, "../assets/mask_1.png"), "name": "Perro",
+     "eye_left": (330, 415), "eye_right": (670, 415), "nose": (500, 560), "mouth": (500, 670)},     # 1000x860
+    {"path": os.path.join(SCRIPT_DIR, "../assets/mask_2.png"), "name": "Noel",
+     "eye_left": (350, 500), "eye_right": (650, 500), "nose": (500, 628), "mouth": (500, 725)},     # 1000x1220
+    {"path": os.path.join(SCRIPT_DIR, "../assets/mask_3.png"), "name": "Gafas",
+     "eye_left": (300, 260), "eye_right": (700, 260), "nose": (500, 430), "mouth": (500, 560)},     # 1000x520 (la boca cae fuera del PNG: no importa para la matriz)
 ]
 loaded_masks = []
 for m in MASKS_DATA:
@@ -20,13 +25,19 @@ for m in MASKS_DATA:
             b, g, r = cv2.split(img)
             alpha = np.ones(b.shape, dtype=b.dtype) * 255
             img = cv2.merge((b, g, r, alpha))
-        loaded_masks.append({"img": img, "pts_png": np.float32([m["eye_left"], m["eye_right"]]), "name": m["name"]})
+        loaded_masks.append({"img": img,
+                             # orden fijo: ojo izq., ojo der., boca (el mismo que pts_dst en aplicar_mascara_afin)
+                             "pts_png": np.float32([m["eye_left"], m["eye_right"], m["mouth"]]),
+                             "nose_png": np.float32(m["nose"]),
+                             "name": m["name"]})
 
-def aplicar_mascara_afin(frame, mask_info, eye_left_frame, eye_right_frame):
+def aplicar_mascara_afin(frame, mask_info, eye_left_frame, eye_right_frame, mouth_frame):
     pts_src = mask_info["pts_png"]
-    pts_dst = np.float32([eye_left_frame, eye_right_frame])
-    M, _ = cv2.estimateAffinePartial2D(pts_src, pts_dst)
-    if M is None: return frame
+    pts_dst = np.float32([eye_left_frame, eye_right_frame, mouth_frame])
+    # Triangulo degenerado (puntos casi alineados): la matriz saldria inestable, se omite la mascara
+    (x1, y1), (x2, y2), (x3, y3) = pts_dst
+    if abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) < 100: return frame
+    M = cv2.getAffineTransform(pts_src, pts_dst)
     h_f, w_f = frame.shape[:2]
     warped_mask = cv2.warpAffine(mask_info["img"], M, (w_f, h_f), flags=cv2.INTER_LINEAR, borderValue=(0,0,0,0))
     alpha = (warped_mask[:, :, 3] / 255.0)[:, :, np.newaxis]
@@ -45,7 +56,7 @@ def cargar_mapas_correccion():
     return map1, map2, size
 
 def main():
-    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    cap = cv2.VideoCapture(CAMERA_ID, cv2.CAP_DSHOW)
     seguridad = SistemaSeguridad()
 
     map1, map2, size = cargar_mapas_correccion()
@@ -119,7 +130,7 @@ def main():
                         bbox_face = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
 
                         if len(loaded_masks) > 0 and selected_mask_idx < len(loaded_masks):
-                            frame = aplicar_mascara_afin(frame, loaded_masks[selected_mask_idx], eye_l, eye_r)
+                            frame = aplicar_mascara_afin(frame, loaded_masks[selected_mask_idx], eye_l, eye_r, mouth)
 
                         # Renderizado del modo debug facial mediante interfaz.py
                         if show_debug_lines:

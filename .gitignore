@@ -16,6 +16,7 @@ venv.bak/
 data/patrones_calibracion/*
 !data/patrones_calibracion/.gitkeep
 parametros_camara.npz
+backups/
 *.log
 
 # IDEs y Editores de código

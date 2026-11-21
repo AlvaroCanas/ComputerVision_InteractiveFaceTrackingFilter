@@ -10,6 +10,8 @@ COLOR_DEBUG_FACE = (255, 255, 0)      # Cian
 COLOR_DEBUG_LINES = (255, 0, 0)       # Azul
 COLOR_FINGER = (0, 255, 255)          # Amarillo
 
+ANTIRREBOTE = 1                       # Tiempo de espera entre interacciones
+
 def obtener_geometria_botones(w_frame, loaded_masks, show_debug_lines):
     """Genera la lista de regiones e información visual de los botones."""
     btn_w, btn_h = 110, 45
@@ -44,7 +46,7 @@ def procesar_interaccion_botones(finger_tip, buttons, selected_mask_idx, show_de
     ix, iy = finger_tip
     curr_time = time.time()
 
-    if curr_time - last_touch_time > 0.5: # Antirrebote de 0.5s
+    if curr_time - last_touch_time > ANTIRREBOTE:
         for btn in buttons:
             x1, y1, x2, y2 = btn["rect"]
             if x1 <= ix <= x2 and y1 <= iy <= y2:
