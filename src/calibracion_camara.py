@@ -9,7 +9,7 @@ import os
 
 # Definir filas != columnas (ej. 8x6 esquinas internas)
 CHESSBOARD_SHAPE = (7, 5)
-DX, DY = 16.0, 17.0  # Tamaño del cuadrado en mm
+DX, DY = 16.25, 16.66  # Tamaño del cuadrado en mm
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -32,6 +32,7 @@ def calibrar_camara():
 
     objpoints = []
     imgpoints = []
+    img_size = None
 
     images = glob.glob(PATRONES_PATH)
     if not images:
@@ -51,6 +52,7 @@ def calibrar_camara():
 
         if ret:
             corners_refined = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1), criteria)
+            img_size = gray.shape[::-1]
             
             objpoints.append(objp)
             imgpoints.append(corners_refined)
@@ -65,11 +67,14 @@ def calibrar_camara():
 
     # 2. Calibrar
     if len(objpoints) > 0:
-        h, w = gray.shape[:2]
-        rms, mtx, dist, rvecs, tvecs = cv2.calibrateCamera(objpoints, imgpoints, (w, h), None, None)
+        rms, mtx, dist, rvecs, tvecs = cv2.calibrateCamera(objpoints, imgpoints, img_size, None, None)
         
-        np.savez(OUTPUT_FILE, mtx=mtx, dist=dist)
+        np.savez(OUTPUT_FILE, mtx=mtx, dist=dist, rms=rms,
+                 size=np.array(img_size), n_fotos=len(objpoints))
         print(f"[ÉXITO] Calibrado con {len(objpoints)} fotos. Error RMS: {rms:.4f} px")
+        print(f"Resolución de calibración (ancho, alto): {img_size}")
+        print(f"Matriz intrínseca (mtx):\n{mtx}")
+        print(f"Distorsión (k1, k2, p1, p2, k3): {dist.ravel()}")
     else:
         print("[ERROR] No se pudo detectar el patrón en ninguna imagen.")
 

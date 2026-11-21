@@ -13,13 +13,10 @@ env.bak/
 venv.bak/
 
 # Archivos temporales de calibración y modelos localmente generados
-patrones_calibracion/
+data/patrones_calibracion/*
+!data/patrones_calibracion/.gitkeep
 parametros_camara.npz
 *.log
-
-# Datos temporales o capturas de pruebas
-patrones_calibracion/*.jpg
-!patrones_calibracion/.gitkeep
 
 # IDEs y Editores de código
 .vscode/

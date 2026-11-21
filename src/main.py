@@ -6,6 +6,7 @@ import interfaz as ui
 import os
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PARAMS_PATH = os.path.join(SCRIPT_DIR, "../data/parametros_camara.npz")
 
 MASKS_DATA = [
     {"path": os.path.join(SCRIPT_DIR,"../assets/mask_1.png"), "eye_left": (150, 200), "eye_right": (350, 200), "name": "Masc. 1"},
@@ -32,9 +33,26 @@ def aplicar_mascara_afin(frame, mask_info, eye_left_frame, eye_right_frame):
     frame[:h_f, :w_f] = (alpha * warped_mask[:, :, :3] + (1.0 - alpha) * frame[:h_f, :w_f]).astype(np.uint8)
     return frame
 
+def cargar_mapas_correccion():
+    if not os.path.exists(PARAMS_PATH):
+        print("[AVISO] No hay parámetros de calibración (data/parametros_camara.npz). "
+              "Se usa la cámara sin calibrar. Para calibrarla: python src/calibracion_camara.py")
+        return None, None, None
+    datos = np.load(PARAMS_PATH)
+    mtx, dist = datos["mtx"], datos["dist"]
+    size = tuple(int(v) for v in datos["size"])
+    map1, map2 = cv2.initUndistortRectifyMap(mtx, dist, np.eye(3), mtx, size, cv2.CV_16SC2)
+    return map1, map2, size
+
 def main():
     cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
     seguridad = SistemaSeguridad()
+
+    map1, map2, size = cargar_mapas_correccion()
+    corregir = map1 is not None
+    if corregir:
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
     
     mp_face_mesh = mp.solutions.face_mesh
     mp_hands = mp.solutions.hands
@@ -50,6 +68,14 @@ def main():
         while True:
             success, frame = cap.read()
             if not success: break
+
+            if corregir and frame.shape[1::-1] != size:
+                print(f"[AVISO] La cámara da {frame.shape[1::-1]} y la calibración es de {size}: "
+                      "se desactiva la corrección de distorsión.")
+                corregir = False
+            if corregir:
+                frame = cv2.remap(frame, map1, map2, interpolation=cv2.INTER_LINEAR)
+
             frame = cv2.flip(frame, 1)
             h_frame, w_frame = frame.shape[:2]
 
