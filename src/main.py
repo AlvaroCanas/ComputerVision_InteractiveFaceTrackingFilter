@@ -14,11 +14,15 @@ ALPHA_FPS = 0.1  # peso de la medida nueva en la media móvil de FPS (0.1 -> ~10
 
 MASKS_DATA = [
     {"path": os.path.join(SCRIPT_DIR, "../assets/mask_1.png"), "name": "Perro",
-     "eye_left": (330, 415), "eye_right": (670, 415), "nose": (500, 560), "mouth": (500, 670)},     # 1000x860
+     "eye_left": (330, 415), "eye_right": (670, 415), "mouth": (500, 670)},     # 1000x860
     {"path": os.path.join(SCRIPT_DIR, "../assets/mask_2.png"), "name": "Noel",
-     "eye_left": (350, 500), "eye_right": (650, 500), "nose": (500, 628), "mouth": (500, 725)},     # 1000x1220
+     "eye_left": (350, 500), "eye_right": (650, 500), "mouth": (500, 725)},     # 1000x1220
     {"path": os.path.join(SCRIPT_DIR, "../assets/mask_3.png"), "name": "Gafas",
-     "eye_left": (300, 260), "eye_right": (700, 260), "nose": (500, 430), "mouth": (500, 560)},     # 1000x520 (la boca cae fuera del PNG: no importa para la matriz)
+     "eye_left": (300, 260), "eye_right": (700, 260), "mouth": (500, 560)},     # 1000x520 (la boca cae fuera del PNG: no importa para la matriz)
+    {"path": os.path.join(SCRIPT_DIR, "../assets/mask_4.png"), "name": "M. Jackson",
+     "eye_left": (330, 620), "eye_right": (670, 620), "mouth": (500, 875)},     # 1000x1300
+    {"path": os.path.join(SCRIPT_DIR, "../assets/mask_5.png"), "name": "Einstein",
+     "eye_left": (330, 620), "eye_right": (670, 620), "mouth": (500, 875)},     # 1000x1300
 ]
 loaded_masks = []
 for m in MASKS_DATA:
@@ -31,7 +35,6 @@ for m in MASKS_DATA:
         loaded_masks.append({"img": img,
                              # orden fijo: ojo izq., ojo der., boca (el mismo que pts_dst en aplicar_mascara_afin)
                              "pts_png": np.float32([m["eye_left"], m["eye_right"], m["mouth"]]),
-                             "nose_png": np.float32(m["nose"]),
                              "name": m["name"]})
 
 def aplicar_mascara_afin(frame, mask_info, eye_left_frame, eye_right_frame, mouth_frame):

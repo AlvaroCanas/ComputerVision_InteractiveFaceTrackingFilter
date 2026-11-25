@@ -19,6 +19,10 @@ parametros_camara.npz
 backups/
 *.log
 
+# Grabaciones
+grabaciones/*
+!grabaciones/.gitkeep
+
 # IDEs y Editores de código
 .vscode/
 .idea/
