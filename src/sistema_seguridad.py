@@ -107,7 +107,7 @@ class SistemaSeguridad:
 
         elif self.estado == "CONFIRMANDO":
             if color_visto != self.color_candidato:
-                self.estado = "ESPERANDO"        # no era estable: se descarta
+                self.estado = "ESPERANDO"
             else:
                 self.contador += 1
                 if self.contador >= FRAMES_CONFIRMACION:
