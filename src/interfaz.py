@@ -16,8 +16,8 @@ COLOR_FINGER = (190, 200, 40)         # Puntero: mismo acento que los botones
 
 MARGEN_PANEL = 20                     # Separación de los paneles inferiores al borde (px)
 RADIO_BOTON = 14                      # Radio de las esquinas redondeadas (px)
-OPACIDAD_BOTON = 0.75
-ESCALA_TEXTO = 0.6                   # Tamaño del texto de botones y paneles                 # 0 = transparente, 1 = opaco
+OPACIDAD_BOTON = 0.75                 # 0 = transparente, 1 = opaco
+ESCALA_TEXTO = 0.6                   # Tamaño del texto de botones y paneles
 
 ANTIRREBOTE = 1                       # Tiempo de espera entre interacciones
 

@@ -229,7 +229,7 @@ Los botones se generan solos a partir de la lista. Mantén los nombres cortos pa
 
 | Problema | Posible solución |
 |---|---|
-| `No se pudo abrir la cámara` / ventana negra | Prueba otro `CAMERA_ID` (1, 2...). Cierra otras apps que usen la cámara |
+| La cámara no abre (el programa se cierra nada más arrancar) / ventana negra | Prueba otro `CAMERA_ID` (1, 2...). Cierra otras apps que usen la cámara |
 | Falla `cv2.CAP_DSHOW` en Linux/macOS | En `main.py`, cambia `cv2.VideoCapture(CAMERA_ID, cv2.CAP_DSHOW)` por `cv2.VideoCapture(CAMERA_ID)` |
 | `[AVISO] No hay parámetros de calibración` | Normal si no has calibrado; ejecuta `python src/calibracion_camara.py` |
 | `[AVISO] La cámara da ... y la calibración es de ...` | La resolución no coincide con la de calibración; recalibra con la resolución que uses |
